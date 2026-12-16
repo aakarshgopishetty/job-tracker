@@ -13,7 +13,21 @@ applicationRouter.get('/', async (req, res) => {
     const re = new RegExp(escape(req.query.q), 'i');
     filter.$or = [{ company: re }, { role: re }];
   }
-  res.json(await Application.find(filter).sort({ appliedOn: -1 }));
+
+  const hasPage = req.query.page !== undefined;
+  const hasLimit = req.query.limit !== undefined;
+  const page = hasPage && typeof req.query.page === 'string' ? Number(req.query.page) : 1;
+  const limit = hasLimit && typeof req.query.limit === 'string' ? Number(req.query.limit) : null;
+  if ((hasPage && !hasLimit)
+    || (hasPage && (!/^\d+$/.test(req.query.page) || !Number.isSafeInteger(page) || page < 1))
+    || (hasLimit && (!/^\d+$/.test(req.query.limit) || !Number.isSafeInteger(limit) || limit < 1))
+    || (hasLimit && !Number.isSafeInteger((page - 1) * limit))) {
+    return res.status(400).json({ error: 'Page and limit must be positive integers' });
+  }
+
+  let query = Application.find(filter).sort({ appliedOn: -1 });
+  if (hasLimit) query = query.skip((page - 1) * limit).limit(limit);
+  res.json(await query);
 });
 
 applicationRouter.get('/stats', async (req, res) => {
