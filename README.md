@@ -1,33 +1,64 @@
 # Job Application Tracker
-A MERN app that helps job seekers keep track of where they applied and what happened next.
+
+A MERN app that helps job seekers record where they applied and track each application's status.
 
 ## Features
-Register and log in (JWT, hashed passwords), add, edit and delete applications, search, filter by status, status counts, validation and error messages.
+- Register and log in (JWT, bcrypt-hashed passwords)
+- Add, edit and delete applications
+- Search by company or role, filter by status
+- Status counts
+- Input validation and error messages
 
-## Stack and architecture
-React (Vite) -> Express REST API -> MongoDB (Mongoose). The dev server proxies `/api` to port 5000.
-`client/src` holds the UI; `server` holds models, validation, auth routes and application routes.
+## Technologies
+MongoDB, Mongoose, Express.js, React (Vite), Node.js
 
-## Setup (Node 20.6+)
-1. `cd server && npm install`, copy `.env.example` to `.env`, fill in the values, then `npm start`.
-2. In a second terminal: `cd client && npm install && npm run dev`, then open http://localhost:5173.
+## Architecture
+React UI → Express REST API → MongoDB
 
-Unit tests: `cd server && npm test`.
+- `client/src`: screens and API helper
+- `server/models.js`: data models
+- `server/auth.js`: register, login, token check
+- `server/applications.js`: application routes
+- `server/validate.js`: input checks
+
+## Setup and run
+Requires Node 20.6+ and a MongoDB Atlas connection string.
+
+1. `cd server && npm install`
+2. Copy `.env.example` to `.env` and set `PORT`, `MONGO_URI`, `JWT_SECRET`
+3. `npm start`
+4. In a second terminal: `cd client && npm install && npm run dev`
+5. Open http://localhost:5173
 
 ## API
-POST /api/auth/register, /api/auth/login. Authenticated: GET, POST /api/applications; GET /api/applications/stats; PUT, DELETE /api/applications/:id.
+| Method | Route | Purpose |
+|---|---|---|
+| POST | /api/auth/register | Create account |
+| POST | /api/auth/login | Log in |
+| GET | /api/applications | List, search, filter |
+| GET | /api/applications/stats | Status counts |
+| POST | /api/applications | Add |
+| PUT | /api/applications/:id | Update |
+| DELETE | /api/applications/:id | Delete |
 
-## Known limitations
-Token is kept in localStorage (exposed if the site had an XSS bug), no rate limiting, no pagination, no password reset. Automated tests cover validation only.
+## Testing
+`cd server && npm test` runs the validation unit tests.
+
+Manual checks: TODO (list what you tested and the results)
 
 ## Screenshots
-TODO
+TODO: add login, list, filter and edit screenshots
 
 ## AI development experience
-TODO: state which AI tools you used, including for the initial code.
+The first version of this project was generated with Claude. TODO: describe how you then used Code0.
 
-| Code0 task | How it helped | What I verified | Outcome |
+| Task | How Code0 helped | What I verified | Outcome |
 |---|---|---|---|
 | TODO | | | |
 | TODO | | | |
 | TODO | | | |
+
+## Known limitations
+- Login token is stored in localStorage
+- No rate limiting, pagination or password reset
+- Automated tests cover validation only
