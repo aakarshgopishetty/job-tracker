@@ -2,10 +2,13 @@ import { useEffect, useState } from 'react';
 import { api } from './api.js';
 
 const STATUSES = ['Applied', 'Interview', 'Offer', 'Rejected'];
+const PAGE_SIZE = 10;
 const blank = () => ({ company: '', role: '', status: 'Applied', appliedOn: new Date().toLocaleDateString('en-CA'), notes: '' });
 
 export default function Tracker({ onLogout }) {
   const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
   const [stats, setStats] = useState({});
   const [form, setForm] = useState(blank);
   const [query, setQuery] = useState({ q: '', status: '' });
@@ -15,12 +18,24 @@ export default function Tracker({ onLogout }) {
 
   useEffect(() => {
     let stale = false; // ignore replies to older searches
-    Promise.all([api(`/applications?${new URLSearchParams(query)}`), api('/applications/stats')])
-      .then(([list, counts]) => { if (!stale) { setItems(list); setStats(counts); } })
+    const params = new URLSearchParams({ ...query, page, limit: PAGE_SIZE + 1 });
+    Promise.all([api(`/applications?${params}`), api('/applications/stats')])
+      .then(([list, counts]) => {
+        if (!stale) {
+          setItems(list.slice(0, PAGE_SIZE));
+          setHasNext(list.length > PAGE_SIZE);
+          setStats(counts);
+        }
+      })
       .catch(err => !stale && setError(err.message))
       .finally(() => !stale && setLoading(false));
     return () => { stale = true; };
-  }, [query, version]);
+  }, [query, version, page]);
+
+  const changeQuery = update => {
+    setPage(1);
+    setQuery(update);
+  };
 
   const change = e => setForm({ ...form, [e.target.name]: e.target.value });
 
@@ -62,8 +77,8 @@ export default function Tracker({ onLogout }) {
       {error && <p className="error" role="alert">{error}</p>}
 
       <div className="filters">
-        <input aria-label="Search" placeholder="Search company or role" value={query.q} onChange={e => setQuery({ ...query, q: e.target.value })} />
-        <select aria-label="Filter by status" value={query.status} onChange={e => setQuery({ ...query, status: e.target.value })}>
+        <input aria-label="Search" placeholder="Search company or role" value={query.q} onChange={e => changeQuery({ ...query, q: e.target.value })} />
+        <select aria-label="Filter by status" value={query.status} onChange={e => changeQuery({ ...query, status: e.target.value })}>
           <option value="">All statuses</option>{STATUSES.map(s => <option key={s}>{s}</option>)}
         </select>
       </div>
@@ -82,6 +97,11 @@ export default function Tracker({ onLogout }) {
             </div>
           </article>
         ))}
+      <nav aria-label="Application pages">
+        <button type="button" disabled={page === 1} onClick={() => setPage(current => current - 1)}>Previous</button>
+        <span> Page {page} </span>
+        <button type="button" disabled={!hasNext} onClick={() => setPage(current => current + 1)}>Next</button>
+      </nav>
     </main>
   );
 }
